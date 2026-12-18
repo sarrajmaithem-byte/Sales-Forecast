@@ -1,0 +1,1 @@
+"""Foreline revenue analysis service."""
