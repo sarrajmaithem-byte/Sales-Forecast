@@ -1,3 +1,18 @@
 # Sales-Forecast
 
-Foreline is a local sales dashboard for importing revenue data, forecasting future sales, analyzing seasonality and comparing predictions with actual results.
+Foreline is a local sales dashboard. This branch includes the following features.
+
+- Import, validate and store CSV and Excel sales data
+- Forecast revenue with XGBoost and estimate future ranges
+
+## Run locally
+
+Use Python 3.12 in a virtual environment. Run the following commands from the project directory.
+
+```text
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [the API explorer](http://127.0.0.1:8000/docs). This app is for local use. Sales totals are stored in SQLite under `.data`.
