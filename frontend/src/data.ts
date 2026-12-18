@@ -60,3 +60,22 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   }
   return res.status === 204 ? undefined as T : res.json()
 }
+export function download(data: Analysis, type: string) {
+  let rows: (string | number | null)[][]
+  if (type === 'seasonality') {
+    rows = [['Period','Average revenue','Observations'],...data.seasonal.map(s => [s.name,s.average,s.count])]
+  } else if (type === 'performance') {
+    rows = [['Period','Actual','Predicted','Error'], ...scores(data).tests.map(t =>
+      [t.date,t.actual,t.predicted,+(t.actual-t.predicted).toFixed(2)])]
+  } else {
+    rows = [['Period','Type','Actual','Predicted','Lower','Upper'],
+      ...(type === 'overview' ? data.history.map(h=>[h.date,'History',h.actual,h.predicted,null,null]) : []),
+      ...data.future.map(f => [f.date,'Forecast',null,f.predicted,f.lower,f.upper])]
+  }
+  const url = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'}))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'foreline-' + type + '.csv'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(url), 1000)
+}
