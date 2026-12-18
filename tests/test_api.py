@@ -20,6 +20,7 @@ def test_demo(client):
     assert len(report["future"]) == 6
     assert report["future"][0]["date"] == "2026-07-01"
     assert report["method"] == "XGBoost"
+    assert len([v for v in report["history"] if v["predicted"] is not None]) == 12
     assert len(report["seasonal"]) == 12
     assert client.get("/api/sources/demo/forecast?horizon=0").status_code == 422
 
