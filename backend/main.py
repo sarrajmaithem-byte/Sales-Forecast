@@ -5,10 +5,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+import pandas as pd
 
 from . import store
 from .ingest import guess_columns, read_table, sales_series
-from .series import aggregate
+from .model import forecast
+from .series import HORIZONS, PERIODS, aggregate
 
 app = FastAPI(title="Foreline", version="1.0.0")
 LIMIT = 10 * 1024 * 1024
@@ -72,3 +74,26 @@ def download_source(key: str):
     series.to_csv(buffer, index_label="date")
     return StreamingResponse(iter([buffer.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": 'attachment; filename="sales.csv"'})
+
+
+@app.get("/api/sources/{key}/forecast")
+def analyze(key: str, horizon: int | None = None):
+    series, freq = get_series(key)
+    choices = HORIZONS[freq]
+    horizon = choices[1] if horizon is None else horizon
+    if horizon not in choices:
+        raise HTTPException(status_code=422, detail="Choose a supported forecast period.")
+    result = forecast(series, freq, horizon)
+    history = [
+        {"date": date.date().isoformat(), "actual": round(float(value), 2)}
+        for date, value in series.items()
+    ]
+    dates = pd.date_range(series.index[-1], periods=horizon + 1, freq=PERIODS[freq])[1:]
+    future = [
+        {"date": date.date().isoformat(), **{k: round(float(result[src][i]), 2)
+            for k, src in (("predicted", "future"), ("lower", "lower"), ("upper", "upper"))}}
+        for i, date in enumerate(dates)
+    ]
+    return {"history": history, "future": future,
+            "method": result["method"],
+            "choices": choices, "horizon": horizon}

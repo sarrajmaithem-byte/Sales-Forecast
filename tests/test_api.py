@@ -16,6 +16,11 @@ def client(tmp_path, monkeypatch):
 
 def test_demo(client):
     assert client.get("/api/sources").json()[0]["id"] == "demo"
+    report = client.get("/api/sources/demo/forecast").json()
+    assert len(report["future"]) == 6
+    assert report["future"][0]["date"] == "2026-07-01"
+    assert report["method"] == "XGBoost"
+    assert client.get("/api/sources/demo/forecast?horizon=0").status_code == 422
 
 
 def test_csv_flow(client):
@@ -28,8 +33,10 @@ def test_csv_flow(client):
     assert client.get("/api/sources").json()[0] == res.json()
     url = "/api/sources/" + res.json()["id"]
     assert client.get(url + "/sales.csv").content == raw
+    report = client.get(url + "/forecast?horizon=12").json()
+    assert len(report["future"]) == 12
     assert client.delete(url).status_code == 204
-    assert client.get(url + "/sales.csv").status_code == 404
+    assert client.get(url + "/forecast").status_code == 404
     assert len(client.get("/api/sources").json()) == 1
 
 
@@ -46,6 +53,10 @@ def test_excel_flow(client):
     res = client.post("/api/sources", files=files, data={"date":"Order","revenue":"Net","frequency":"day"})
     assert res.status_code == 201
     assert res.json()["missing"] == 1
+    data = client.get("/api/sources/" + res.json()["id"] + "/forecast?horizon=7").json()
+    assert data["method"] == "Damped trend"
+    assert data["history"][2]["actual"] == 0
+    assert data["future"][0]["date"] == "2026-02-11"
 
 
 def test_errors(client):

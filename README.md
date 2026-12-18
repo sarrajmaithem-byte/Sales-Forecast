@@ -3,6 +3,7 @@
 Foreline is a local sales dashboard. This branch includes the following features.
 
 - Import, validate and store CSV and Excel sales data
+- Forecast revenue with XGBoost and estimate future ranges
 
 ## Run locally
 
