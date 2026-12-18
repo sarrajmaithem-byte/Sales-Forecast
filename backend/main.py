@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 import pandas as pd
 
 from . import store
@@ -97,3 +98,8 @@ def analyze(key: str, horizon: int | None = None):
     return {"history": history, "future": future,
             "method": result["method"],
             "choices": choices, "horizon": horizon}
+
+
+dist = store.ROOT / "frontend" / "dist"
+if dist.is_dir():
+    app.mount("/", StaticFiles(directory=dist, html=True), name="web")

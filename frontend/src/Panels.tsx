@@ -1,0 +1,80 @@
+import { ArrowDown, ArrowUp, ChartNoAxesCombined, CircleDollarSign, Gauge, TrendingUp } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { amount, change, dateLabel, money, pct, periods, span, sum, windows } from './data'
+import type { Analysis, Period } from './data'
+import { Sparkline } from './Charts'
+
+type Props = { data: Analysis, freq: Period }
+
+function Change({value}: {value: number | null}) {
+  if (value===null) return null
+  return <span className={'change '+(value < 0?'negative':'')}>
+    {value<0?<ArrowDown/>:<ArrowUp/>}{pct(Math.abs(value))}
+  </span>
+}
+
+function Kpi({title,icon,color,value,trend,children,hint}: {
+  title:string,icon:ReactNode,color:string,value:string,trend:number[],children:ReactNode,hint:string
+}) {
+  return <article className={'card kpi '+color} title={hint}>
+    <div className="kpi-heading"><i>{icon}</i>{title}</div>
+    <div className="kpi-line"><strong>{value}</strong><Sparkline values={trend}/></div>
+    <div className="kpi-caption">{children}</div>
+  </article>
+}
+
+export function Stats({data, freq}:Props) {
+  const {history,future,horizon}=data
+  const n=Math.min(windows[freq],history.length)
+  const amounts=history.map(h=>h.actual)
+  const actual=amounts.slice(-n), total=sum(actual)
+  const old=amounts.slice(-2*n,-n)
+  const delta=old.length===n?change(total,sum(old)):null
+  const projected=future.map(f=>f.predicted)
+  const growth=history.length>=horizon?change(sum(projected),sum(amounts.slice(-horizon))):null
+  const rates = amounts.slice(1).map((v,i)=>change(v,amounts[i]))
+  const last = rates.at(-1)!
+  const period = periods[freq]
+  return <div className="kpis">
+    <Kpi icon={<CircleDollarSign/>} title="Total revenue" color="purple" value={amount(total)} trend={actual} hint={span(history.slice(-n),freq)}>
+      <Change value={delta}/>{delta!==null?'vs prior '+n+' '+freq+'s':'Last '+n+' '+freq+'s'}
+    </Kpi>
+    <Kpi icon={<ChartNoAxesCombined/>} title="Forecast revenue" color="green" value={amount(sum(projected))} trend={[actual.at(-1)!,...projected]}
+      hint={span(future,freq)+'. Change compared with the preceding '+horizon+' '+freq+'s.'}>
+      <Change value={growth}/>Next {horizon} {freq}s
+    </Kpi>
+    <Kpi icon={<TrendingUp/>} title={period+' growth'} color="orange" value={pct(last,true)} trend={rates.slice(-n).map(v=>v??0)}
+      hint={span(history.slice(-2),freq)}>
+      {dateLabel(history.at(-1)!.date,freq)} vs {dateLabel(history.at(-2)!.date,freq,true)}
+    </Kpi>
+  </div>
+}
+
+export function Summary({data,freq,page}:Props & {page:string}) {
+  const {future,history,horizon}=data
+  const projected=sum(future.map(r=>r.predicted))
+  const best=future.reduce((a,b)=>a.predicted>b.predicted?a:b)
+  const insights = [
+    ['Forecast revenue',amount(projected),span(future,freq)],
+    ['Average per '+freq,amount(projected/horizon),'Across the next '+horizon+' '+freq+'s'],
+    ['Highest forecast',amount(best.predicted),dateLabel(best.date,freq)]
+  ]
+  return <div className="summary card">{insights.map(([name,value,label])=><div key={name}>
+    <p>{name}</p><strong>{value}</strong><small>{label}</small>
+  </div>)}</div>
+}
+
+export function DetailTable({page,data,freq}:Props & {page:string}) {
+  return <section className="card table-card">
+    <div className="section-heading"><h2>Forecast breakdown</h2></div>
+    <div className="table-wrap"><table>
+
+        <thead><tr><th>Period</th><th>Forecast</th><th>Lower estimate</th><th>Upper estimate</th></tr></thead>
+        <tbody>{data.future.map(r=><tr key={r.date}>
+          <td>{dateLabel(r.date,freq)}</td>
+          {[r.predicted,r.lower,r.upper].map((v,i)=><td key={i} data-label={['Forecast','Lower estimate','Upper estimate'][i]}>{money(v,false,2)}</td>)}
+        </tr>)}</tbody>
+    </table></div>
+    <div className="table-note"><Gauge size={16}/>The range uses past test errors. Actual results may fall outside it.</div>
+  </section>
+}
