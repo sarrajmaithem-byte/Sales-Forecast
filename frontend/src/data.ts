@@ -5,8 +5,9 @@ export type Source = {
 }
 export type Past = { date: string, actual: number }
 export type Future = { date: string, predicted: number, lower: number, upper: number }
+export type Season = {name: string, count: number, average: number | null}
 export type Analysis = {
-  history: Past[], future: Future[], method: string,
+  history: Past[], future: Future[], seasonal: Season[], method: string,
   choices: number[], horizon: number
 }
 export type Preview = {
@@ -35,6 +36,13 @@ export function dateLabel(date: string, freq: Period, short = false) {
 }
 export function span(arr: {date:string}[], freq: Period) {
   return dateLabel(arr[0].date, freq) + ' – ' + dateLabel(arr.at(-1)!.date, freq)
+}
+export function seasonStats(data: Analysis) {
+  const seen = data.seasonal.filter((s):s is Season & {average:number} => s.average !== null)
+  const peak = seen.reduce((a,b)=> a.average > b.average ? a : b)
+  const low = seen.reduce((a,b)=> a.average < b.average ? a : b)
+  const mean = sum(data.history.map(h=> h.actual)) / data.history.length
+  return { peak, low, mean, lift: change(peak.average, mean) }
 }
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch('/api/' + url, init)

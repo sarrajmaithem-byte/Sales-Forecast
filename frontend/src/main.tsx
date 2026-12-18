@@ -8,13 +8,14 @@ import '@fontsource-variable/inter'
 import './style.css'
 import { periods, request } from './data'
 import type { Analysis, Source } from './data'
-import { RevenueChart } from './Charts'
+import { RevenueChart, SeasonalChart } from './Charts'
 import { DetailTable, Stats, Summary } from './Panels'
 import { Help, Settings, SourcesDialog, UploadDialog } from './Dialogs'
 
 const pages = [
   {key:'overview', label:'Overview', title:'Sales overview', icon:LayoutDashboard},
   {key:'forecast', label:'Forecast', title:'Revenue forecast', icon:ChartNoAxesCombined},
+  {key:'seasonality', label:'Seasonality', title:'Seasonal trends', icon:CalendarDays},
 ]
 function currentPage() {
   return pages.find(p=>p.key===location.hash.slice(1)) ?? pages[0]
@@ -118,10 +119,14 @@ function App() {
       : report && source ? <div key={source.id} className={'content'+(busy?' updating':'')} aria-busy={busy}>
         {overview ? <>
           <Stats data={report} freq={source.frequency}/>
+          <div className="charts">
             <RevenueChart data={report} freq={source.frequency} setHorizon={setHorizon}/>
+            <SeasonalChart data={report} freq={source.frequency}/>
+          </div>
         </> : <>
           <Summary data={report} freq={source.frequency} page={page.key}/>
-          {<RevenueChart key={page.key} full data={report} freq={source.frequency} setHorizon={setHorizon}/>}
+          {page.key==='seasonality' ? <SeasonalChart full data={report} freq={source.frequency}/>
+            : <RevenueChart key={page.key} full data={report} freq={source.frequency} setHorizon={setHorizon}/>}
           <DetailTable data={report} freq={source.frequency} page={page.key}/>
         </>}
         <footer><Settings2 size={15}/>Forecast model · {report.method}

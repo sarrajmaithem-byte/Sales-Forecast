@@ -11,7 +11,7 @@ import pandas as pd
 from . import store
 from .ingest import guess_columns, read_table, sales_series
 from .model import forecast
-from .series import HORIZONS, PERIODS, aggregate
+from .series import HORIZONS, PERIODS, aggregate, seasonality
 
 app = FastAPI(title="Foreline", version="1.0.0")
 LIMIT = 10 * 1024 * 1024
@@ -95,7 +95,7 @@ def analyze(key: str, horizon: int | None = None):
             for k, src in (("predicted", "future"), ("lower", "lower"), ("upper", "upper"))}}
         for i, date in enumerate(dates)
     ]
-    return {"history": history, "future": future,
+    return {"history": history, "future": future, "seasonal": seasonality(series, freq),
             "method": result["method"],
             "choices": choices, "horizon": horizon}
 

@@ -20,6 +20,7 @@ def test_demo(client):
     assert len(report["future"]) == 6
     assert report["future"][0]["date"] == "2026-07-01"
     assert report["method"] == "XGBoost"
+    assert len(report["seasonal"]) == 12
     assert client.get("/api/sources/demo/forecast?horizon=0").status_code == 422
 
 
@@ -54,6 +55,7 @@ def test_excel_flow(client):
     assert res.status_code == 201
     assert res.json()["missing"] == 1
     data = client.get("/api/sources/" + res.json()["id"] + "/forecast?horizon=7").json()
+    assert len(data["seasonal"]) == 7
     assert data["method"] == "Damped trend"
     assert data["history"][2]["actual"] == 0
     assert data["future"][0]["date"] == "2026-02-11"

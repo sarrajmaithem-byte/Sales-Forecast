@@ -1,6 +1,6 @@
 import { useId, useRef, useState, useLayoutEffect } from 'react'
-import { ChevronDown } from 'lucide-react'
-import { amount, dateLabel, money, pct, windows } from './data'
+import { ArrowUpRight, ChevronDown, Sparkles } from 'lucide-react'
+import { amount, dateLabel, money, pct, periods, seasonStats, windows } from './data'
 import type { Analysis, Period } from './data'
 
 type Point = [number,number]
@@ -160,5 +160,50 @@ export function RevenueChart({data, freq, setHorizon, full=false}: Props & {
         {'lower' in record && <span>{amount(record.lower)} – {amount(record.upper)}</span>}
       </div>}
     </div>
+  </section>
+}
+
+export function SeasonalChart({data,freq,full=false}:Props & {full?:boolean}) {
+  const {ref,width,height} = useSize()
+  const [hover,setHover]=useState<number|null>(null)
+  const {peak,low,mean,lift} = seasonStats(data)
+  const bars = data.seasonal
+  const {y,labels,lines} = scale(Math.min(0,low.average), Math.max(0,peak.average), 4, 10,height-27)
+  const left = Math.max(...labels.map(s=>s.length))*6.8 + 8
+  const slot = (width-left)/bars.length
+  const bar = Math.max(1, Math.min(48,slot*.64))
+  const x = (i:number)=> left + slot*(i+.5)
+  const active = hover === null ? null : bars[hover]
+  return <section className={'card seasonal'+(full?' full':'')}>
+    <div className="section-heading">
+      <h2>Seasonal trends</h2>
+      {!full && <a className="icon-button" href="#seasonality" aria-label="View seasonal trends"><ArrowUpRight size={19}/></a>}
+    </div>
+    <p className="sub">{freq==='month'?'Average revenue by month':'Average '+periods[freq].toLowerCase()+' revenue by '+(freq==='day'?'weekday':'month')}</p>
+    <div className="plot" ref={ref}>
+      <svg width="100%" height="100%">
+        {lines.map((v,i)=><g key={i}>
+          <line className="grid-line" x1={left} x2={width} y1={y(v)} y2={y(v)}/>
+          <text textAnchor="end" x={left-9} y={y(v)+4}>{labels[i]}</text>
+        </g>)}
+        {bars.map((item,i)=>{
+          const top = y(item.average ?? 0), base=y(0)
+          return <g key={i} tabIndex={0} role="img" aria-label={item.name+' '+(item.average===null?'No data':amount(item.average))}
+            onFocus={()=>setHover(i)} onBlur={()=>setHover(null)} onPointerEnter={()=>setHover(i)} onPointerLeave={()=>setHover(null)}>
+            <rect x={x(i)-bar/2} width={bar} y={Math.min(top,base)} height={Math.abs(base-top)} rx={Math.min(4,bar/4)}
+              fill={item===peak?'var(--purple)':hover===i?'#8a78f9':'#b6abff'}/>
+            <text textAnchor="middle" x={x(i)} y={height-5}>{item.name.slice(0,slot>=26?3:1)}</text>
+            <rect x={x(i)-slot/2} width={slot} height={height} fill="transparent"/>
+          </g>
+        })}
+      </svg>
+      {active && hover!==null && <div className="tooltip" style={{left: Math.max(0,Math.min(width-165,x(hover)-75))}}><b>{active.name}</b>
+        <span>{active.average===null?'No observations':amount(active.average)+' average'}</span></div>}
+    </div>
+    <div className="insight"><Sparkles size={18}/><span>
+      {peak.average===low.average?'Revenue is level across the observed periods.':<>
+        <strong>{peak.name}</strong> leads sales{mean>0 && lift!==null ? <>, <strong>{pct(lift)}</strong> above the {periods[freq].toLowerCase()} average</> : <> at <strong>{amount(peak.average)}</strong> on average</>}.
+      </>}
+    </span></div>
   </section>
 }

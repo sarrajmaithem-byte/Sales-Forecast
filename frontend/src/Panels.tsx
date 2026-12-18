@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ChartNoAxesCombined, CircleDollarSign, Gauge, TrendingUp } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { amount, change, dateLabel, money, pct, periods, span, sum, windows } from './data'
+import { amount, change, dateLabel, money, pct, periods, seasonStats, span, sum, windows } from './data'
 import type { Analysis, Period } from './data'
 import { Sparkline } from './Charts'
 
@@ -52,12 +52,17 @@ export function Stats({data, freq}:Props) {
 
 export function Summary({data,freq,page}:Props & {page:string}) {
   const {future,history,horizon}=data
+  const {peak,low,mean}=seasonStats(data)
   const projected=sum(future.map(r=>r.predicted))
   const best=future.reduce((a,b)=>a.predicted>b.predicted?a:b)
-  const insights = [
+  const insights = page==='forecast' ? [
     ['Forecast revenue',amount(projected),span(future,freq)],
     ['Average per '+freq,amount(projected/horizon),'Across the next '+horizon+' '+freq+'s'],
     ['Highest forecast',amount(best.predicted),dateLabel(best.date,freq)]
+  ] : [
+    ['Strongest '+(freq==='day'?'weekday':'month'),peak.name,amount(peak.average)+' on average'],
+    ['Slowest '+(freq==='day'?'weekday':'month'),low.name,amount(low.average)+' on average'],
+    ['Average per '+freq,amount(mean),span(history,freq)]
   ]
   return <div className="summary card">{insights.map(([name,value,label])=><div key={name}>
     <p>{name}</p><strong>{value}</strong><small>{label}</small>
@@ -65,16 +70,28 @@ export function Summary({data,freq,page}:Props & {page:string}) {
 }
 
 export function DetailTable({page,data,freq}:Props & {page:string}) {
+  const {mean}=seasonStats(data)
+  const isForecast = page==='forecast'
   return <section className="card table-card">
-    <div className="section-heading"><h2>Forecast breakdown</h2></div>
+    <div className="section-heading"><h2>{isForecast?'Forecast breakdown':'Seasonal averages'}</h2></div>
     <div className="table-wrap"><table>
-
+      {isForecast ? <>
         <thead><tr><th>Period</th><th>Forecast</th><th>Lower estimate</th><th>Upper estimate</th></tr></thead>
         <tbody>{data.future.map(r=><tr key={r.date}>
           <td>{dateLabel(r.date,freq)}</td>
           {[r.predicted,r.lower,r.upper].map((v,i)=><td key={i} data-label={['Forecast','Lower estimate','Upper estimate'][i]}>{money(v,false,2)}</td>)}
         </tr>)}</tbody>
+      </> : <>
+        <thead><tr><th>{freq==='day'?'Weekday':'Month'}</th><th>Observations</th><th>Average revenue</th><th>vs. overall average</th></tr></thead>
+        <tbody>{data.seasonal.map(s=><tr key={s.name}>
+          <td>{s.name}</td><td data-label="Observations">{s.count}</td><td data-label="Average revenue">{s.average===null?'—':money(s.average,false,2)}</td>
+          <td data-label="vs. overall average">{pct(s.average===null?null:change(s.average,mean),true)}</td>
+        </tr>)}</tbody>
+      </>}
     </table></div>
-    <div className="table-note"><Gauge size={16}/>The range uses past test errors. Actual results may fall outside it.</div>
+    <div className="table-note"><Gauge size={16}/>{isForecast?
+      'The estimated 80% range uses past test errors. Actual results may fall outside it.':
+      'Averages include all available '+freq+'s. '+(freq==='week'?'Weeks belong to the month of their Monday start. ':'')+
+      'A single observation does not establish a repeating seasonal pattern.'}</div>
   </section>
 }

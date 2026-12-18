@@ -42,3 +42,19 @@ def aggregate(daily: pd.Series, frequency: str) -> tuple[pd.Series, str, int]:
     if not np.isfinite(totals.dropna()).all() or (totals.abs() > 1e15).any():
         raise ValueError("Please check the revenue column. Period totals must be finite and below 1 quadrillion.")
     return totals.fillna(0.0), frequency, int(totals.isna().sum())
+
+
+def seasonality(series: pd.Series, frequency: str) -> list[dict]:
+    # Weeks are grouped by the month of their Monday start.
+    if frequency == "day":
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        keys = series.index.dayofweek
+    else:
+        names = ["January", "February", "March", "April", "May", "June", "July",
+                 "August", "September", "October", "November", "December"]
+        keys = series.index.month - 1
+    return [
+        {"name": name, "average": float(group.mean()) if len(group) else None,
+         "count": len(group)}
+        for i, name in enumerate(names) for group in [series[keys == i]]
+    ]
