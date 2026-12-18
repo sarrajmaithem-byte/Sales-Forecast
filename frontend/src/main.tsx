@@ -9,13 +9,14 @@ import './style.css'
 import { periods, request } from './data'
 import type { Analysis, Source } from './data'
 import { RevenueChart, SeasonalChart } from './Charts'
-import { DetailTable, Stats, Summary } from './Panels'
+import { DetailTable, Stats, Summary, TestTable } from './Panels'
 import { Help, Settings, SourcesDialog, UploadDialog } from './Dialogs'
 
 const pages = [
   {key:'overview', label:'Overview', title:'Sales overview', icon:LayoutDashboard},
   {key:'forecast', label:'Forecast', title:'Revenue forecast', icon:ChartNoAxesCombined},
   {key:'seasonality', label:'Seasonality', title:'Seasonal trends', icon:CalendarDays},
+  {key:'performance', label:'Performance', title:'Forecast performance', icon:Target}
 ]
 function currentPage() {
   return pages.find(p=>p.key===location.hash.slice(1)) ?? pages[0]
@@ -123,13 +124,15 @@ function App() {
             <RevenueChart data={report} freq={source.frequency} setHorizon={setHorizon}/>
             <SeasonalChart data={report} freq={source.frequency}/>
           </div>
+          <TestTable data={report} freq={source.frequency}/>
         </> : <>
           <Summary data={report} freq={source.frequency} page={page.key}/>
           {page.key==='seasonality' ? <SeasonalChart full data={report} freq={source.frequency}/>
-            : <RevenueChart key={page.key} full data={report} freq={source.frequency} setHorizon={setHorizon}/>}
+            : <RevenueChart key={page.key} full compare={page.key==='performance'} data={report} freq={source.frequency} setHorizon={setHorizon}/>}
           <DetailTable data={report} freq={source.frequency} page={page.key}/>
         </>}
         <footer><Settings2 size={15}/>Forecast model · {report.method}
+          {report.testMethod!==report.method && <span>Test model · {report.testMethod}</span>}
           <button onClick={()=>setModal('help')}>How it works</button>
         </footer>
       </div> : <div className="card center" role="status"><LoaderCircle className="spin"/>Preparing your forecast…</div>}

@@ -3,12 +3,12 @@ export type Source = {
   id: string, name: string, frequency: Period, start: string, end: string,
   count: number, missing: number
 }
-export type Past = { date: string, actual: number }
+export type Past = { date: string, actual: number, predicted: number | null }
 export type Future = { date: string, predicted: number, lower: number, upper: number }
 export type Season = {name: string, count: number, average: number | null}
 export type Analysis = {
   history: Past[], future: Future[], seasonal: Season[], method: string,
-  choices: number[], horizon: number
+  choices: number[], horizon: number, testMethod: string
 }
 export type Preview = {
   columns: string[], date: string | null, revenue: string | null, rows: number, sample: string[][]
@@ -36,6 +36,14 @@ export function dateLabel(date: string, freq: Period, short = false) {
 }
 export function span(arr: {date:string}[], freq: Period) {
   return dateLabel(arr[0].date, freq) + ' – ' + dateLabel(arr.at(-1)!.date, freq)
+}
+export function scores(data: Analysis) {
+  const tests = data.history.filter((row): row is Past & {predicted:number} => row.predicted !== null)
+  const diffs = tests.map(t => t.predicted - t.actual)
+  const actual = sum(tests.map(t => Math.abs(t.actual)))
+  const error = actual ? sum(diffs.map(Math.abs)) / actual * 100 : null
+  return { tests, diffs, error, accuracy: error === null ? null : Math.max(0,100-error),
+    mae: sum(diffs.map(Math.abs))/tests.length, bias: sum(diffs)/tests.length }
 }
 export function seasonStats(data: Analysis) {
   const seen = data.seasonal.filter((s):s is Season & {average:number} => s.average !== null)

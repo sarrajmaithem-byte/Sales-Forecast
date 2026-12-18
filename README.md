@@ -6,6 +6,7 @@ Foreline is a local sales dashboard. This branch includes the following features
 - Forecast revenue with XGBoost and estimate future ranges
 - Build the React sales dashboard and interactive forecast view
 - Analyze seasonal patterns by month and weekday
+- Compare withheld predictions against actual sales
 
 ## Run locally
 
