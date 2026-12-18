@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, Database, LayoutDashboard,
+  CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, Database, Download, LayoutDashboard,
   LoaderCircle, Settings2, Target, Upload, TriangleAlert, Settings as Gear
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
-import { periods, request } from './data'
+import { download, periods, request } from './data'
 import type { Analysis, Source } from './data'
 import { RevenueChart, SeasonalChart } from './Charts'
 import { DetailTable, Stats, Summary, TestTable } from './Panels'
@@ -111,6 +111,7 @@ function App() {
           </div>
         </div>
         <div className="actions">
+          <button className="button" disabled={!report||busy||!!error} onClick={()=>report && download(report,page.key)} title="Export CSV"><Download/>Export</button>
           <button className="button primary" onClick={()=>setModal('upload')}><Upload/>Upload data</button>
         </div>
       </div>
