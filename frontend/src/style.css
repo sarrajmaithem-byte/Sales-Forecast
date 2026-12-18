@@ -66,7 +66,7 @@ h3{font-size:15px;margin-top:22px}
 .content,.kpis,.charts{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
 .content{transition:opacity .2s}
 .updating{opacity:.6}
-.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .charts{grid-template-columns:minmax(0,1.94fr) minmax(340px,1fr)}
 .card{background:white;border-radius:16px;border:1px solid var(--line);box-shadow:0 2px 4px #20245104,0 1px 2px #20245103;min-width:0}
 .kpi{padding:20px 21px 19px;position:relative;overflow:hidden}

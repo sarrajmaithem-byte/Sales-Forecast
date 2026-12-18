@@ -158,6 +158,10 @@ export function Help({close}:{close:()=>void}) {
     <p>Upload a CSV or Excel file with at least eight complete periods. Use dates like 2025-01-31 and numbers like 1250.50. Select the dataset under the heading to switch files.</p>
     <h3>Read the forecast</h3>
     <p>Choose how far ahead to look with the chart menu. The dashed line shows expected sales. The shaded range uses the 80th percentile of past absolute test errors. It can be unreliable with few test periods.</p>
+    <h3>Explore seasonality</h3>
+    <p>Bars show average sales across the full history. Daily data is grouped by weekday. Weekly and monthly totals are grouped by month. Look for repeated peaks across multiple cycles.</p>
+    <h3>Check accuracy</h3>
+    <p>We reserve the most recent quarter of the history for testing, up to 12 months, 26 weeks or 90 days. Accuracy equals 100% minus total absolute error divided by total absolute sales as a percentage, with a floor of 0%.</p>
     <p>The final forecast uses the entire history. XGBoost learns seasonal effects around a trend with at least 24 months, 104 weeks or 21 days. Shorter histories use a damped trend.</p>
   </Dialog>
 }
